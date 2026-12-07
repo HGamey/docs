@@ -94,7 +94,6 @@ pf-node --experiment <提交号> ... --resource device:<HONOR串号> --max-runti
   | 四档 | 约 8.0 fps |
   | 四档加 4K | 约 5.3 fps |
 
-> 连拍脚本正在合入 main；合入之前用管理员给的提交号。
 
 ### 4.4 原神：批量采集
 
@@ -183,15 +182,38 @@ Megacity 用 `dataset/megacity_replay_qc.py`。逐帧判定规则如下，任一
 
 ### 4.7 发布与登记
 
-登记后，数据集会出现在平台网页的「数据集」页上，支持逐帧浏览和下载。分三步：
+登记后，数据集会出现在平台网页的「数据集」页上，支持逐帧浏览和下载。工具是 experiments 的 `dataset/release.py`，完整说明见 `python3 dataset/release.py --help`。它只读写本地文件；发布和登记的命令由它打印出来，再由操作者执行。
 
-1. 生成 `dataset-manifest.json`：逐帧、逐档、逐通道列出 `job:<作业>:<路径>`、字节数和 sha256。下载功能依赖这份清单。
-2. 生成预览：每档每通道一张缩小预览，加局部原像素图和原尺寸原图，再写一份 `previews.json` 索引。用 `repro/publish_reports.py --reports <目录>` 作为一个作业发布出去。
-3. 生成 `result.json`，然后运行 `pf-node results register result.json`。最简单的做法是：用 `pf-node results show <同类旧结果ID>` 取出旧结果的 `manifest`，改掉结果 ID、来源、帧数、声明（claims）和局限（limitations），用 hgamey 仓库 `harness-ops/node/node_results.py` 的 `manifest()` 在本地先校验，再登记。新版本取代旧版本时，填 `supersedes`。
+先把采集作业整个下载下来：`pf-node out <作业ID>`，目录名是 12 位作业号。再写一份模板 `template.json`，最少包含：
+
+```json
+{"result_id": "city-flight-20261204", "title": "都市飞行连拍",
+ "labels": {"game_id": "com.unity.megacity.metro"},
+ "dataset": {"name": "都市飞行", "version": "20261204", "purpose": "视频超分与插帧"},
+ "limitations": ["写实测连拍帧率、时间戳口径和画面限制"]}
+```
+
+然后在 experiments 根目录下按顺序执行：
+
+```bash
+# 1. 清单：逐帧、逐档、逐通道核对 raw，生成 dataset-manifest.json（可传多个 --job）
+#    原神作业会同时做质检，结果写进 release-qc.json，默认只收通过的帧
+python3 dataset/release.py manifest --template template.json --scene <场景> \
+    --job pf-node-out/<作业ID> --out work/publish/dataset-manifest.json
+# 2. 预览：缩小预览、局部原像素图、原尺寸原图，以及 previews.json
+python3 dataset/release.py previews --manifest work/publish/dataset-manifest.json --job pf-node-out/<作业ID>
+# 3. 发布：按实际大小打印 repro/publish_reports.py 的发布命令，照着执行
+python3 dataset/release.py plan --manifest work/publish/dataset-manifest.json --stage work/upload
+#    数据量大时会分成多个图片包：逐个发布，用 pf-node wait <作业ID> 等每个包都成功，
+#    再执行 release.py link，发布索引目录
+# 4. 登记：生成 result.json，用平台的 node_results.manifest() 在本地校验，再打印 pf-node results register 命令
+python3 dataset/release.py result --template template.json --hgamey ../hgamey \
+    --manifest work/upload/index/dataset-manifest.json --publish-job <索引作业ID> --out work/result.json
+```
+
+如果 `pf-node` 不在 PATH 里，先把环境变量 `PF_NODE_CLI` 设成它的绝对路径。新版本取代旧版本时，在模板里填 `supersedes`。
 
 登记是不可变的：结果 ID 一旦登记就不能改。写错了就登记一个新 ID 去取代它。
-
-> 通用的发布工具 `dataset/release.py` 正在合入 experiments。合入后，第 1–3 步可以用它的 `manifest`、`previews`、`result` 三个子命令完成，本节届时更新。
 
 **声明和局限必须如实写**，至少包括：
 
