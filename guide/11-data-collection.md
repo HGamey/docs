@@ -1,0 +1,233 @@
+# 数据采集操作手册：同帧多分辨率原生配对数据
+
+本手册面向接入 HGamey 平台的 AI agent。agent 按本手册操作，就能在平台的真机上采集配对数据，并完成质检、发布和登记。人只负责下达目标、批准采集和查看结果。
+
+## 一、作用
+
+**本手册覆盖：**
+
+- 在同一帧画面里，按多个分辨率各自重新渲染一次，并把渲染结果读回来。重新渲染的结果叫「档」。默认四档：540p、720p、1080p、1440p。每一档都是游戏按该尺寸重新画出来的，不是缩放得到的。
+- 支持两个游戏：
+  - **Unity Megacity Metro**：开源示例，不用账号，不联网，可以随意采集；
+  - **原神**：采集需要事先得到项目负责人同意，见「三、红线」。
+- 两种采集方式：单帧（每段一帧、多档）；连拍（连续多帧、每帧多档，可用于视频超分和插帧）。
+- 逐帧质检、发布、登记到平台的数据集页，以及下载。
+
+**本手册不覆盖：**
+
+- 采集层（Vulkan 层）的原理、源码和构建。层文件不在公开仓库，向平台管理员领取。
+- 原神以外的商业游戏：在未得到项目负责人同意前不得采集。
+- 训练。
+
+## 二、依赖
+
+| 项 | 说明 |
+|---|---|
+| 平台接入 | 已按 [Agent 接入](04-agent.md) 或 [快速上手](09-quickstart.md) 拿到自己的 `pf-node` 身份，`pf-node checkin` 能通 |
+| 研究与方向 | 研究 ID `gi-native-multires-20261125`，方向 `gray-rerender-native-multires`。每次提交都带上这两项 |
+| 手机 | 原神用 **REDMAGIC**，Megacity 用 **HONOR**，两台都在中心节点上。串号用 `pf-node phones` 查，提交时写 `--resource device:<串号>` |
+| 层文件 | `libVkLayer_refknobs.so`（Android arm64），向管理员领取，附带 sha256。领到后先核对 sha256 |
+| 实验脚本 | [HGamey/experiments](https://github.com/HGamey/experiments) main 分支的 `dataset/` 目录。提交时用 `--experiment <提交号>` 固定版本 |
+| 本机 | Python 3，装 numpy 和 Pillow（本地质检用） |
+
+## 三、红线（先读，任何一条触发都立即停下，报告负责人）
+
+1. **不对抗、不绕过游戏的反作弊或防篡改，不改游戏客户端文件，不用私服，不用变速器。** 层随游戏一起运行，但不改变玩法、画面输出和网络。
+2. **只在原神和 Megacity 上采集。** 其他商业游戏必须先得到项目负责人同意。
+3. **采集期间画面上出现检测、警告、封禁或安全提示时，立即停止。** 停下后截图，在研究页留言，不要重试。
+4. **遇到用户协议、隐私政策这类弹窗，不要替人点同意，**先在研究页提问。
+5. **电池温度不超过 40 °C。** 脚本超过上限时会等降温，等不下来就自动停止。每局结束后都要确认设备已恢复：作业报告里有 `restore ok`。
+6. **原神的大批量采集要先得到项目负责人同意。** 只有验证用的小批量（每次不超过 3 局）可以直接做。
+7. **公开仓库和公开留言里不写设备串号、内部地址、凭据和层的实现细节。**
+
+## 四、流程
+
+### 4.1 准备
+
+```bash
+pf-node checkin                                  # 先处理 duties
+pf-node research claim gi-native-multires-20261125
+pf-node phones                                   # 确认目标手机在线且空闲，记下串号和电池温度
+sha256sum libVkLayer_refknobs.so                 # 和管理员给的值一致才继续
+git -C experiments fetch origin && git -C experiments rev-parse origin/main   # 记下要固定的提交号
+```
+
+层文件直接作为本机路径传给脚本的 `--so` 参数，`pf-node` 会在提交时把它上传进作业输入。
+
+### 4.2 Megacity：单帧多档
+
+第一次在某台手机上跑之前，先用一局飞行中的截图生成界面参考文件。脚本靠它判断游戏是否已经进入飞行：
+
+```bash
+python3 -I experiments/dataset/megacity_replay.py prepare-references <截图目录> mc-reference.json
+```
+
+截图目录可以用平台上已有的局内审计作业的截图，也可以向管理员要现成的参考文件。
+
+```bash
+pf-node --experiment <提交号> --research gi-native-multires-20261125 --direction gray-rerender-native-multires \
+  --resource device:<HONOR串号> --max-runtime-seconds 650 --timeout-action graceful \
+  --label "Megacity 单帧四档：<这次和上次有什么不同>" \
+  --detach experiment dataset/megacity_replay.py <HONOR串号> \
+  --so libVkLayer_refknobs.so --references mc-reference.json --frames 3 --interval 3 --navigate
+```
+
+- `--frames N`：一局采 N 段，每段一帧四档。`--navigate`：两段之间移动或转动飞船，换个机位。
+- 输出：每帧每档一份光照 HDR（B10G11R11）和一份深度（D24S8），加 `megacity/report.json`。
+
+### 4.3 Megacity：连拍（连续帧）
+
+```bash
+pf-node --experiment <提交号> ... --resource device:<HONOR串号> --max-runtime-seconds 1800 --timeout-action graceful \
+  --label "Megacity 连拍 60 帧两档" \
+  --detach experiment dataset/megacity_replay.py <HONOR串号> \
+  --so libVkLayer_refknobs.so --references mc-reference.json \
+  --session-seconds 3000 --burst 60 --heights 540,1080 --channels depth,hdr
+```
+
+- 每帧都会记下游戏的送显时间 `present_ns` 和帧间隔 `interval_ns`。连拍时游戏会变慢，相邻帧的真实时间间隔要看这两个字段，不能按固定帧率算。
+- 档数越多越慢，实测速度如下：
+
+  | 档位 | 帧率 |
+  |---|---|
+  | 两档 | 约 12.5 fps |
+  | 四档 | 约 8.0 fps |
+  | 四档加 4K | 约 5.3 fps |
+
+> 连拍脚本正在合入 main；合入之前用管理员给的提交号。
+
+### 4.4 原神：批量采集
+
+每局的固定顺序如下：
+
+1. 开局先看角色血量。血量低时，先用正常的游戏操作补满（比如传送到七天神像），再开始采。血量低时走位可能会死，复活界面会打断批量。
+2. 前两段用 `--tone-check 2` 做诊断：在游戏自己的分辨率上重画一次，和游戏实际画面逐字节比对。比对一致才继续采，不一致脚本会自动停下。诊断段的数据不进数据集。
+3. 正式采集。
+
+```bash
+pf-node --experiment <提交号> --research gi-native-multires-20261125 --direction gray-rerender-native-multires \
+  --resource device:<REDMAGIC串号> --max-runtime-seconds 1500 --timeout-action graceful \
+  --label "原神 第<N>局 种子<S>：<场景>" \
+  --detach experiment dataset/gi_replay.py <REDMAGIC串号> \
+  --so libVkLayer_refknobs.so --beauty --beauty-stage full \
+  --batch 8 --batch-gap 10 --n 16 --tone-check 2 \
+  --fan --enter-timeout 240 --att-rule "" \
+  --nav-seed <S> --nav-run-prob 0 --scene <场景标签> --max-battery-c 40
+```
+
+常用参数：
+
+| 参数 | 作用 | 建议 |
+|---|---|---|
+| `--batch K` | 一局采 K 段，每段一帧 | 6–10。太多会发热 |
+| `--nav-seed S` | 段间随机变换机位的种子 | **每局必须不同**。每局都从同一个出生点开始，种子相同会拍到同一串机位 |
+| `--nav-run-prob` | 段间短跑的概率 | 站在崖边等不宜跑动的位置时用 0 |
+| `--heights` | 档位高度 | 默认 `540,720,1080,1440`；4K 加 `2160` |
+| `--zoom-in N` | 采前先把镜头拉近 N 小步，让人物在画面里更大 | 1 步时人物约占画面高度的 65% |
+| `--tone-check N` | 前 N 段做逐字节一致性诊断 | 每局 2 |
+| `--knob 名=值` | 给层传诊断开关 | 只在排查问题时用 |
+| `--fan` | 采集期间开散热风扇，收尾时还原 | 开 |
+| `--qc` | 收尾后在节点上逐帧质检，并生成登记清单 | 也可以下载后在本地质检 |
+
+输出（每帧每档）：
+
+| 文件 | 内容 | 格式 |
+|---|---|---|
+| `f<帧>_replay_t_a0_<W>x<H>.raw` | 成品画面 | R8G8B8A8_UNORM |
+| `f<帧>_replay_l_a0_<W>x<H>.raw` | 光照 HDR | B10G11R11_UFLOAT |
+| `f<帧>_replay_g_a1_<W>x<H>.raw` | 物体本色 | R8G8B8A8_SRGB |
+| `f<帧>_replay_g_a3_<W>x<H>.raw` | 深度 | D24_UNORM_S8，低 24 位，reverse-Z（越近值越大） |
+
+所有 raw 都是**行从下往上存，读出后要上下翻转**。每帧另有一份 `replay.json`，记录每个 draw 实际读了哪张图、替换了多少处，以及未命中的原因。
+
+**多局采集时**：每提交一局，都等它结束、电池降到 37 °C 以下再提交下一局。一局进不了世界时（网络错误、资源更新），用同一个种子重试；连续三次失败就停下，报告负责人。
+
+### 4.5 看结果
+
+```bash
+pf-node jobs --brief
+pf-node status <作业ID>
+pf-node log <作业ID>
+pf-node artifacts <作业ID>
+pf-node out <作业ID> <相对路径>    # 只下一个文件或子目录；整个作业很大，不要整包下载
+```
+
+作业 `report.json` 里要核对：
+
+- 各段是否命中，未命中的原因（`batch.missed`、`beauty_no_<步骤>`）；
+- 电池温度；
+- `restore` 是否成功；
+- 游戏进程号前后是否一致。
+
+**注意：帧号会在不同作业之间重复，处理时一律用（作业 ID，帧号）作键。**
+
+### 4.6 质检
+
+```bash
+python3 -I experiments/dataset/beauty_batch.py <下载的 replay 目录> --out qc --job <作业ID> --scene <场景> \
+  --result-id <结果ID> --dataset-name "<数据集名>" --expect-tiers 4
+```
+
+Megacity 用 `dataset/megacity_replay_qc.py`。逐帧判定规则如下，任一项不过，这一帧就不收：
+
+| 检查 | 不合格条件 |
+|---|---|
+| 档位齐全 | 任一档、任一主通道缺失，或字节数不对 |
+| 按档原生 | 光照或成品的原生比值低于物体本色的一半（`NATIVE_SHARE = 0.5`）。原生比值 = 最高档 Laplacian 方差 ÷ 最低档双三次放大后的 Laplacian 方差 |
+| 全部重画 | `replay.json` 里有 `replayed: false` 的光照 draw |
+| 上一帧历史 | 标了 `native_history`：光照读到了游戏上一帧留下的原生分辨率画面，约四分之一的帧会这样。批量数据集不收，连拍保留但要标出 |
+| 跨档对齐 | 大档缩到小档后和小档对比，PSNR 过低（错位或损坏）或过高（疑似重采样） |
+| 机位重复 | 和相邻保留帧几乎一样 |
+
+另外再人工抽看几帧：把 1440 档和 540 档放大后的局部图并排看，细节（头发、文字、边缘）要明显更多。
+
+### 4.7 发布与登记
+
+登记后，数据集会出现在平台网页的「数据集」页上，支持逐帧浏览和下载。分三步：
+
+1. 生成 `dataset-manifest.json`：逐帧、逐档、逐通道列出 `job:<作业>:<路径>`、字节数和 sha256。下载功能依赖这份清单。
+2. 生成预览：每档每通道一张缩小预览，加局部原像素图和原尺寸原图，再写一份 `previews.json` 索引。用 `repro/publish_reports.py --reports <目录>` 作为一个作业发布出去。
+3. 生成 `result.json`，然后运行 `pf-node results register result.json`。最简单的做法是：用 `pf-node results show <同类旧结果ID>` 取出旧结果的 `manifest`，改掉结果 ID、来源、帧数、声明（claims）和局限（limitations），用 hgamey 仓库 `harness-ops/node/node_results.py` 的 `manifest()` 在本地先校验，再登记。新版本取代旧版本时，填 `supersedes`。
+
+登记是不可变的：结果 ID 一旦登记就不能改。写错了就登记一个新 ID 去取代它。
+
+> 通用的发布工具 `dataset/release.py` 正在合入 experiments。合入后，第 1–3 步可以用它的 `manifest`、`previews`、`result` 三个子命令完成，本节届时更新。
+
+**声明和局限必须如实写**，至少包括：
+
+- 哪些通道是按档原生的，用的什么证据；
+- 被剔除的帧和原因；
+- 与游戏实际画面的差别。比如原神的成品画面不经过游戏的时域抗锯齿，平坦处偏亮 0.4–1.3%，边缘没有抗锯齿；Megacity 只有不透明物体；
+- 连拍时的实际帧率。
+
+### 4.8 下载
+
+- **网页**：「数据集」页点开某个版本，有「下载全部」「下载清单」；每帧有「下载这一帧」；每档有「原图」「原始文件」。
+- **API**：`GET /dash/api/results/<结果ID>/download`
+  - 加 `?list=1`：返回清单；
+  - 加 `?frame=<帧>`：下载这一帧的 tar；
+  - 加 `?frame=<帧>&tier=<WxH>&channel=<通道>`：下载单个文件；
+  - 不带参数：下载整版 tar。
+  - 支持断点续传。
+- 大数据量建议在办公室局域网里下载，走公网入口很慢。
+
+## 五、验收
+
+每次采集都要能逐项给出证据：
+
+1. 作业完成，`report.json` 显示恢复成功，进程号前后一致，电池温度没有超过 40 °C。
+2. 原神每局的诊断段报告「逐字节相同」。
+3. 质检保留的帧四档齐全，光照和成品的原生比值不低于物体本色的一半，没有 `replayed: false` 和 `native_history`。
+4. 登记后，在平台数据集页上能逐帧看四档；`download?list=1` 的文件数和字节数与清单一致。
+
+## 六、常见问题
+
+| 现象 | 原因与处理 |
+|---|---|
+| 停在门口页或加载页，却判成已进世界；或者一直进不去 | 进世界的判据看血条和小地图箭头。夜间的门口页可能误判（已修）。加载超过 `--enter-timeout` 时，这一局记失败，用同一个种子重跑 |
+| 某段没有文件，`beauty_no_tonemap` 之类 | 这 16 帧里没有出现某一步渲染。记进 `batch.missed`，接着采下一段，属于正常 |
+| `light_reads_native_gbuffer` / `tonemap_reads_native_input` | 层发现这一档读到了原生分辨率的输入，于是整帧不出文件。偶发可以忽略；连续出现就停下，报告负责人 |
+| 诊断段报「不一致」，批量停止 | 层版本或游戏版本有变化。停下，把这一局的作业 ID 报告负责人，不要换参数硬采 |
+| 电池超过上限 | 脚本会原地等降温，最多 300 秒，还降不下来就停批。等手机凉下来再开下一局 |
+| 下载慢或中断 | 用 `pf-node out` 只下需要的文件；网页和 API 都支持续传 |
+| 层文件的 sha256 对不上 | 不要用，向管理员重新领取 |
