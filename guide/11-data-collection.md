@@ -10,7 +10,7 @@
 - 支持两个游戏：
   - **Unity Megacity Metro**：开源示例，不用账号，不联网，可以随意采集；
   - **原神**：采集需要事先得到项目负责人同意，见「三、红线」。
-- 两种采集方式：单帧（每段一帧、多档）；连拍（连续多帧、每帧多档，可用于视频超分和插帧）。
+- 两种采集方式：单帧（每段一帧、多档）；连拍（连续多帧、每帧多档，原神另带每档的运动矢量，可用于视频超分和插帧）。
 - 逐帧质检、发布、登记到平台的数据集页，以及下载。
 
 **本手册不覆盖：**
@@ -140,6 +140,29 @@ pf-node --experiment <提交号> --research gi-native-multires-20261125 --direct
 所有 raw 都是**行从下往上存，读出后要上下翻转**。每帧另有一份 `replay.json`，记录每个 draw 实际读了哪张图、替换了多少处，以及未命中的原因。
 
 **多局采集时**：每提交一局，都等它结束、电池降到 37 °C 以下再提交下一局。一局进不了世界时（网络错误、资源更新），用同一个种子重试；连续三次失败就停下，报告负责人。
+
+### 4.4b 原神：连拍（连续帧，带运动矢量）
+
+```bash
+pf-node --experiment <提交号> ... --resource device:<REDMAGIC串号> --max-runtime-seconds 1500 --timeout-action graceful \
+  --label "原神连拍 60 帧两档 + 运动矢量" \
+  --detach experiment dataset/gi_replay.py <REDMAGIC串号> \
+  --so libVkLayer_refknobs.so --beauty --beauty-stage full --heights 540,1080 \
+  --burst 60 --burst-read tone,depth,mv --fan --enter-timeout 240 --att-rule "" --max-battery-c 40
+```
+
+- 连拍期间角色站着不动，脚本用单指慢慢水平拖镜头。拖动距离用 `--burst-pan` 设，持续秒数用 `--burst-pan-s` 设。**不用变速器。**
+- 实测连拍几乎不拖慢游戏：两档 60 帧用时约 2.4 秒，约 25 fps。
+- 每帧每档输出成品 `t_a0`、深度 `g_a3`、运动矢量 `v_a0`。整段拉回来后会写一份 `burst_manifest.json`，记录每帧的 sha256 和 `native_history` 标记。连拍里带上一帧历史的帧保留，但会标出来；镜头一直在动时，这类帧可能占三分之一以上。
+- 运动矢量 `v_a0` 的格式是 A2R10G10B10，行同样从下往上存：
+  - x 存在 R（bit 20–29），y 存在 G（bit 10–19）；
+  - 每个分量按 `v = sign(c−509)·((c−509)/511.5)²` 解码，单位是 UV（乘以本档的宽或高就换成像素）；
+  - 方向约定是 x 取正、y 取负（按翻转行序之后的坐标）。
+- 检验：`python3 -I experiments/dataset/gi_mv_check.py <burst 目录> --json mv-check.json`。做三项：
+  - 变形检验：用运动矢量把上一帧变形过去，误差要明显低于不变形；
+  - 跨档一致：1080 档缩小后和 540 档相比，平均差在 0.05 像素以内；
+  - 运动矢量本身是按档原生的。
+- 一段 60 帧两档的数据在手机上超过 2 GiB。目录整包下载有 2 GiB 上限，超过时用 `pf-node out <作业> <单个文件>` 逐个下载。
 
 ### 4.5 看结果
 
