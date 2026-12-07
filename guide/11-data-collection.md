@@ -73,7 +73,8 @@ pf-node --experiment <提交号> --research gi-native-multires-20261125 --direct
 ```
 
 - `--frames N`：一局采 N 段，每段一帧四档。`--navigate`：两段之间移动或转动飞船，换个机位。
-- 输出：每帧每档一份光照 HDR（B10G11R11）和一份深度（D24S8），加 `megacity/report.json`。
+- `--channels`：默认 `depth,hdr`；加上 `tone` 会多出每档的成品画面（tonemap 之后、HUD 之前）。Megacity 没有时域抗锯齿，所以在原尺寸档上，带 HUD 的重画和游戏实际送显的画面逐字节一致。
+- 输出：每帧每档一份光照 HDR（B10G11R11）、一份深度（D24S8），选了 `tone` 时再加一份成品（RGBA8），另有 `megacity/report.json`。
 
 ### 4.3 Megacity：连拍（连续帧）
 
@@ -82,7 +83,7 @@ pf-node --experiment <提交号> ... --resource device:<HONOR串号> --max-runti
   --label "Megacity 连拍 60 帧两档" \
   --detach experiment dataset/megacity_replay.py <HONOR串号> \
   --so libVkLayer_refknobs.so --references mc-reference.json \
-  --session-seconds 3000 --burst 60 --heights 540,1080 --channels depth,hdr
+  --session-seconds 3000 --burst 60 --heights 540,1080 --channels depth,hdr,tone
 ```
 
 - 每帧都会记下游戏的送显时间 `present_ns` 和帧间隔 `interval_ns`。连拍时游戏会变慢，相邻帧的真实时间间隔要看这两个字段，不能按固定帧率算。
@@ -93,6 +94,8 @@ pf-node --experiment <提交号> ... --resource device:<HONOR串号> --max-runti
   | 两档 | 约 12.5 fps |
   | 四档 | 约 8.0 fps |
   | 四档加 4K | 约 5.3 fps |
+
+  加上 `tone` 通道会再慢一些：两档、三个通道时约 9.5 fps。
 
 
 ### 4.4 原神：批量采集
