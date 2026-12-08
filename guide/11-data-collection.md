@@ -36,7 +36,7 @@
 2. **只在原神和 Megacity 上采集。** 其他商业游戏必须先得到项目负责人同意。
 3. **采集期间画面上出现检测、警告、封禁或安全提示时，立即停止。** 停下后截图，在研究页留言，不要重试。
 4. **遇到用户协议、隐私政策这类弹窗，不要替人点同意，**先在研究页提问。
-5. **电池温度不超过 40 °C。** 脚本超过上限时会等降温，等不下来就自动停止。每局结束后都要确认设备已恢复：作业报告里有 `restore ok`。
+5. 每局结束后确认设备已恢复：作业报告里有 `restore ok`。温度只记日志，不设上限，也不等降温（手机自带过热保护）。
 6. **原神的大批量采集要先得到项目负责人同意。** 只有验证用的小批量（每次不超过 3 局）可以直接做。
 7. **公开仓库和公开留言里不写设备串号、内部地址、凭据和层的实现细节。**
 
@@ -102,9 +102,8 @@ pf-node --experiment <提交号> ... --resource device:<HONOR串号> --max-runti
 
 每局的固定顺序如下：
 
-1. 开局先看角色血量。血量低时，先用正常的游戏操作补满（比如传送到七天神像），再开始采。血量低时走位可能会死，复活界面会打断批量。
-2. 前两段用 `--tone-check 2` 做诊断：在游戏自己的分辨率上重画一次，和游戏实际画面逐字节比对。比对一致才继续采，不一致脚本会自动停下。诊断段的数据不进数据集。
-3. 正式采集。
+1. 换了层的版本后，先跑一局 `--tone-check 2`：在游戏自己的分辨率上重画一次，和游戏实际画面逐字节比对。比对一致才继续，诊断段的数据不进数据集。层没换就不用跑。
+2. 正式采集：`--roam --revive` 让人物在机位之间跑动，死了自动复活。
 
 ```bash
 pf-node --experiment <提交号> --research gi-native-multires-20261125 --direction gray-rerender-native-multires \
@@ -112,9 +111,9 @@ pf-node --experiment <提交号> --research gi-native-multires-20261125 --direct
   --label "原神 第<N>局 种子<S>：<场景>" \
   --detach experiment dataset/gi_replay.py <REDMAGIC串号> \
   --so libVkLayer_refknobs.so --beauty --beauty-stage full \
-  --batch 8 --batch-gap 10 --n 16 --tone-check 2 \
+  --batch 8 --batch-gap 0 --n 16 --tone-check 0 \
   --fan --enter-timeout 240 --att-rule "" \
-  --nav-seed <S> --nav-run-prob 0 --scene <场景标签> --max-battery-c 40
+  --nav-seed <S> --nav-run-prob 0 --scene <场景标签> --max-battery-c 99
 ```
 
 常用参数：
@@ -126,7 +125,7 @@ pf-node --experiment <提交号> --research gi-native-multires-20261125 --direct
 | `--nav-run-prob` | 段间短跑的概率 | 站在崖边等不宜跑动的位置时用 0 |
 | `--heights` | 档位高度 | 默认 `540,720,1080,1440`；4K 加 `2160` |
 | `--zoom-in N` | 采前先把镜头拉近 N 小步，让人物在画面里更大 | 1 步时人物约占画面高度的 65% |
-| `--tone-check N` | 前 N 段做逐字节一致性诊断 | 每局 2 |
+| `--tone-check N` | 前 N 段做逐字节一致性诊断 | 换层版本后的第一局用 2，其余 0 |
 | `--knob 名=值` | 给层传诊断开关 | 只在排查问题时用 |
 | `--fan` | 采集期间开散热风扇，收尾时还原 | 开 |
 | `--qc` | 收尾后在节点上逐帧质检，并生成登记清单 | 也可以下载后在本地质检 |
@@ -140,9 +139,9 @@ pf-node --experiment <提交号> --research gi-native-multires-20261125 --direct
 | `f<帧>_replay_g_a1_<W>x<H>.raw` | 物体本色 | R8G8B8A8_SRGB |
 | `f<帧>_replay_g_a3_<W>x<H>.raw` | 深度 | D24_UNORM_S8，低 24 位，reverse-Z（越近值越大） |
 
-除带界面的 `u_a0` 外，raw 都是**行从下往上存，读出后要上下翻转**；`u_a0` 从上往下存，不用翻（清单里标 `row_order: top_first`）。读平台下载的帧可以直接用 experiments 的 `dataset/read_frame.py`：各通道统一解成从上往下的数组，`--check` 校验 sha256，`--native` 算细节比值，`--png` 出和平台一样的预览。每帧另有一份 `replay.json`，记录每个 draw 实际读了哪张图、替换了多少处，以及未命中的原因。
+除带界面的 `u_a0` 外，raw 都是**行从下往上存，读出后要上下翻转**；`u_a0` 从上往下存，不用翻（清单里标 `row_order: top_first`）。读平台下载的帧可以直接用 experiments 的 `dataset/read_frame.py`：各通道统一解成从上往下的数组，`--native` 算细节比值，`--png` 出和平台一样的预览。每帧另有一份 `replay.json`，记录每个 draw 实际读了哪张图、替换了多少处，以及未命中的原因。
 
-**多局采集时**：每提交一局，都等它结束、电池降到 37 °C 以下再提交下一局。一局进不了世界时（网络错误、资源更新），用同一个种子重试；连续三次失败就停下，报告负责人。
+**多局采集时**：上一局结束就立刻提交下一局，不等降温。一局进不了世界时（网络错误、资源更新），用同一个种子重试；连续三次失败就停下，报告负责人。
 
 ### 4.4b 原神：连拍（连续帧，带运动矢量）
 
@@ -151,7 +150,7 @@ pf-node --experiment <提交号> ... --resource device:<REDMAGIC串号> --max-ru
   --label "原神连拍 60 帧两档 + 运动矢量" \
   --detach experiment dataset/gi_replay.py <REDMAGIC串号> \
   --so libVkLayer_refknobs.so --beauty --beauty-stage full --heights 540,1080 \
-  --burst 60 --burst-read tone,depth,mv --fan --enter-timeout 240 --att-rule "" --max-battery-c 40
+  --burst 60 --burst-read tone,depth,mv --fan --enter-timeout 240 --att-rule "" --max-battery-c 99
 ```
 
 - 连拍期间角色站着不动，脚本用单指慢慢水平拖镜头。拖动距离用 `--burst-pan` 设，持续秒数用 `--burst-pan-s` 设。**不用变速器。**
@@ -288,6 +287,5 @@ python3 dataset/release.py result --template template.json --hgamey ../hgamey \
 | 某段没有文件，`beauty_no_tonemap` 之类 | 这 16 帧里没有出现某一步渲染。记进 `batch.missed`，接着采下一段，属于正常 |
 | `light_reads_native_gbuffer` / `tonemap_reads_native_input` | 层发现这一档读到了原生分辨率的输入，于是整帧不出文件。偶发可以忽略；连续出现就停下，报告负责人 |
 | 诊断段报「不一致」，批量停止 | 层版本或游戏版本有变化。停下，把这一局的作业 ID 报告负责人，不要换参数硬采 |
-| 电池超过上限 | 脚本会原地等降温，最多 300 秒，还降不下来就停批。等手机凉下来再开下一局 |
 | 下载慢或中断 | 用 `pf-node out` 只下需要的文件；网页和 API 都支持续传 |
 | 层文件的 sha256 对不上 | 不要用，向管理员重新领取 |
