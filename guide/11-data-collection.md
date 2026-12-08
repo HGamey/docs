@@ -140,7 +140,7 @@ pf-node --experiment <提交号> --research gi-native-multires-20261125 --direct
 | `f<帧>_replay_g_a1_<W>x<H>.raw` | 物体本色 | R8G8B8A8_SRGB |
 | `f<帧>_replay_g_a3_<W>x<H>.raw` | 深度 | D24_UNORM_S8，低 24 位，reverse-Z（越近值越大） |
 
-所有 raw 都是**行从下往上存，读出后要上下翻转**。每帧另有一份 `replay.json`，记录每个 draw 实际读了哪张图、替换了多少处，以及未命中的原因。
+除带界面的 `u_a0` 外，raw 都是**行从下往上存，读出后要上下翻转**；`u_a0` 从上往下存，不用翻（清单里标 `row_order: top_first`）。读平台下载的帧可以直接用 experiments 的 `dataset/read_frame.py`：各通道统一解成从上往下的数组，`--check` 校验 sha256，`--native` 算细节比值，`--png` 出和平台一样的预览。每帧另有一份 `replay.json`，记录每个 draw 实际读了哪张图、替换了多少处，以及未命中的原因。
 
 **多局采集时**：每提交一局，都等它结束、电池降到 37 °C 以下再提交下一局。一局进不了世界时（网络错误、资源更新），用同一个种子重试；连续三次失败就停下，报告负责人。
 
