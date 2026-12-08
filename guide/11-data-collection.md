@@ -73,8 +73,8 @@ pf-node --experiment <提交号> --research gi-native-multires-20261125 --direct
 ```
 
 - `--frames N`：一局采 N 段，每段一帧四档。`--navigate`：两段之间移动或转动飞船，换个机位。
-- `--channels`：默认 `depth,hdr`；加上 `tone` 会多出每档的成品画面（tonemap 之后、HUD 之前）。Megacity 没有时域抗锯齿，所以在原尺寸档上，带 HUD 的重画和游戏实际送显的画面逐字节一致。
-- 输出：每帧每档一份光照 HDR（B10G11R11）、一份深度（D24S8），选了 `tone` 时再加一份成品（RGBA8），另有 `megacity/report.json`。
+- `--channels`：默认 `depth,hdr`。加上 `tone` 会多出每档的成品画面（tonemap 之后、HUD 之前）；加上 `ui` 会多出每档带飞行 HUD 的成品，同一帧有界面、无界面两份都有。按档重画的 HUD 和游戏在对应分辨率下显示的位置最多差 1–2 像素。启动面板上的长段文字在小窗口里会重新换行，所以这个结论只覆盖飞行 HUD。Megacity 没有时域抗锯齿，所以在原尺寸档上，带 HUD 的重画和游戏实际送显的画面逐字节一致。
+- 输出：每帧每档一份光照 HDR（B10G11R11）、一份深度（D24S8），选了 `tone` 或 `ui` 时再加对应的成品（RGBA8），另有 `megacity/report.json`。
 
 ### 4.3 Megacity：连拍（连续帧）
 
