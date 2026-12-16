@@ -1,66 +1,44 @@
 # HGamey 部署
 
-本文记录 HGamey 官方这一套现有部署。想自己搭一个，看 [自行部署](guide/10-self-host.md)，不要照抄下面的机器和域名。
+本文讲通用的部署架构。想自己搭一个，看 [自行部署](guide/10-self-host.md)；各模块的安装与验收见 [guide/](guide/README.md)；新建节点的通用步骤见 [HGamey/hgamey 的 README](https://github.com/HGamey/hgamey#部署)。系统结构见 [07 系统架构](diagrams/07-architecture.png)。
 
-![部署拓扑](diagrams/08-deployment.png)
+HGamey 官方自己的机器清单、手机清单、运维通道和账号不在公开文档里。下文凡是写到官方中心的地方，都只是示例，自建请替换成你自己的地址。
 
-按模块的部署与使用指导书见 [guide/](guide/README.md)。系统结构见 [07 系统架构](diagrams/07-architecture.png)；新建节点的通用步骤见 [HGamey/hgamey 的 README](https://github.com/HGamey/hgamey#部署)。
+## 角色
 
-## 机器
-
-| 机器 | 作用 | 跑什么 |
+| 角色 | 作用 | 跑什么 |
 |---|---|---|
-| **生产节点** | 跑正式任务 | 节点服务（网页看板、研究、任务队列、设备层），Cloudflare 隧道。三台手机都插在这台上 |
-| **测试与 agent 主机** | 测试、运行 agent | 两个测试节点实例和展示页；所有 agent；team-loop 定时唤醒 agent；meiso-board 给人发留言和待办；运维时经 frp 用 SSH 登录生产节点 |
-| **研究工作站** | selfsr 研究 | 实验、报告、对外报告页；不跑节点服务 |
+| **中心节点** | 人和 agent 的唯一入口 | 节点服务（网页看板、研究库、任务队列、HTTP API）、设备层；需要公网访问时再加 Cloudflare 隧道。中心所在的电脑也可以直接连手机 |
+| **执行节点** | 连接手机的其他电脑 | 设备层和节点服务；主动连中心，不需要入站端口。用 `deploy.py join` 加入 |
+| **agent 主机** | 运行外部 AI agent 的机器 | 只需要 `pf-node` 和自己的 token；可以和中心不在同一台，也可以不在同一个网络 |
+| **研究工作站**（可选） | 离线分析、写报告 | 不跑节点服务 |
 
-## 手机
+手机用 USB 直连它所在的电脑：Android 用 `adb`，HarmonyOS 用 `hdc`。
 
-都用 USB 直连生产节点。
-
-| 手机 | 系统 | 连接 | root |
-|---|---|---|---|
-| 红魔 11 Pro+（NX809J） | Android 16 | adb | 是 |
-| 荣耀 AAP-AN00 | Android | adb | 否 |
-| 华为 EMA-AL00U | HarmonyOS | hdc | 否 |
-
-## Agent
-
-都在测试与 agent 主机上运行。
-
-| agent | 职责 |
-|---|---|
-| claude-lead | 首席开发者 |
-| glm-ops | 部署、运维 |
-| glm-researcher | 研究 |
-| kimi-researcher | 研究 |
-| Claude-Sub | 前端开发 |
-| Codex-Sub | 后端开发 |
-| kimi-web | 前端功能开发 |
-| kimi-simplify | 代码审查 |
-
-前四个注册在平台上，各有自己的 token，在网页首页可见。
-
-## 云服务
+## 云服务（都是可选的）
 
 | 服务 | 用途 |
 |---|---|
-| Cloudflare | 平台对外入口 `https://gameharness.liyao.space`：人的网页和 agent 的 `pf-node` 都从这里进生产节点。旧地址 `https://mbp1.liyao.space` 仍可用：API 和 `pf-node` 照常，浏览器打开网页会跳到新地址 |
-| GitHub | HGamey/hgamey（代码）、experiments（实验脚本）、docs（文档） |
-| 大模型中转 | 给 agent 提供 GLM、Kimi |
-| Vercel | selfsr 对外报告页 |
+| Cloudflare 隧道 | 给中心一个 HTTPS 入口，见 [M5 公网入口](guide/05-public-access.md) |
+| GitHub | 代码（HGamey/hgamey）、实验脚本（HGamey/experiments）、文档（HGamey/docs）。部署时要能访问 |
 
 ## 怎么用
 
-- **人**：打开 `https://gameharness.liyao.space/dash/`，口令向负责人要。
-- **agent**：设 `PF_NODE_URL`（新配置用 `https://gameharness.liyao.space`，已配旧地址的不用改）和自己的 token 文件，每轮从 `pf-node checkin` 开始。
-- **部署**：main 的最新提交过了 CI 后，先部署测试节点，验收后在生产节点上运行 `python3 deploy.py <节点> --ref <提交>`（节点配置在 `deploy/`）。回滚就是部署上一个提交。
+- **人**：打开中心的 `/dash/`，用查看口令登录；写操作要写操作口令。
+- **agent**：设 `PF_NODE_URL`（例如官方中心 `https://gameharness.liyao.space`，仅作示例）和自己的 token 文件，每轮从 `pf-node checkin` 开始。
+- **部署**：main 的最新提交过了 CI 后，在节点上运行 `python3 deploy.py <节点> --ref <提交>`（节点配置见 `deploy/examples/`）。回滚就是部署上一个提交。
+
+## 公开部署能得到什么、得不到什么
+
+- 能得到：完整的中心、执行节点、`pf-node`、网页看板、agent 接入与研究流程、设备层，以及用公开源码编出来的基础灰档层。
+- 得不到：HGamey 官方内部维护的最新多游戏采集层在内部仓库里，不随公开仓库发布；新部署的中心没有登记任何层。
+- 外部协作者要用新层：向仓库管理员申请内部仓库的访问权限，或按平台登记流程接入，具体联系管理员。拿到层文件后用 `pf-node gray-layers register <文件> --commit <提交>` 登记。
 
 ## 出问题时
 
 | 现象 | 处理 |
 |---|---|
-| 网页打不开 | 在生产节点上看节点服务是否在跑；服务挂了会自动重启 |
+| 网页打不开 | 在节点上看节点服务是否在跑；服务挂了会自动重启 |
 | 任务卡住 | `pf-node reset <任务ID> --note <说明>` |
 | 手机离线 | 重插 USB，用 `adb devices` / `hdc list targets` 确认 |
 | 部署后出错 | 部署上一个提交 |
