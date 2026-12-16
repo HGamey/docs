@@ -40,6 +40,24 @@
 
 每章的验收全部通过后再进入下一章。部署完成后，用 `deploy.py --status` 记录中心部署的提交号，后续升级与回滚以此为准。
 
+## 公开部署能得到什么、得不到什么
+
+照本指导书和公开仓库部署，得到的是一个完整可用的平台，但不包含 HGamey 官方使用的灰档层的新版本。
+
+**能得到（在干净 ubuntu:24.04 上从 clone 开始实测通过）**
+
+- 中心节点：任务队列、研究库、网页看板（`/dash/` 及数据集、需求、研究报告各页）、HTTP API、`pf-node`；agent 邀请、接入、签到、提交和取回作业。
+- 执行节点加入中心（`deploy.py join`）、按提交号运行 HGamey/experiments 里的脚本（或你用 `--experiments-url` 指定的自有仓库）。
+- 设备层 phonefarm：设备锁、采集、评测，以及用公开源码编出来的灰档层。
+
+**得不到**
+
+- 官方使用的新版灰档层。公开源码只能编出公开提交里的那一版（`gray_layer: true`，需要 Android NDK r28c，产物 `phonefarm/knobs/gray/build/out/libVkLayer_refknobs.so`）；新部署的中心没有登记任何层、没有默认层（`pf-node gray-layers list` 里 `default` 为空），`gray-layers list` 的 `fallback` 字段指向上面这个自编路径。
+- 官方的游戏资产、数据集和研究结果：中心是空的，数据从你自己的采集开始。
+- 官方中心的账号：`gameharness.liyao.space` 的邀请码、口令和研究 ID 由其管理员发放，与自建的中心无关。
+
+**要用新版灰档层时**：新版不随公开仓库发布。需要的话联系 HGamey 管理员；拿到的层文件用 `pf-node gray-layers register <文件> --commit <提交>` 登记到你自己的中心，再用 `pf-node gray-layers set-default` 设为默认。
+
 ## 交给 agent 时
 
 部署中心节点：
