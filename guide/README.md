@@ -40,4 +40,4 @@ HGamey 按最小功能模块划分。各模块具有独立的功能、依赖、�
 4. **验收**：确认安装完成的方法；每项均可直接执行并查看结果。
 5. **常见问题**。
 
-代码位于 [HGamey/hgamey](https://github.com/HGamey/hgamey)（平台）和 [HGamey/experiments](https://github.com/HGamey/experiments)（实验脚本）。现有生产部署见 [DEPLOYMENT.md](../DEPLOYMENT.md)。
+代码位于 [HGamey/hgamey](https://github.com/HGamey/hgamey)（平台）和 [HGamey/experiments](https://github.com/HGamey/experiments)（实验脚本）。通用部署架构见 [DEPLOYMENT.md](../DEPLOYMENT.md)。
