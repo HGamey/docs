@@ -111,7 +111,7 @@ phonefarm 已有 `ios.rs`（WDA，serial `ios:<udid>`，能看能动，没有遥
 | P2 | 技能 `read` 段、中途纠偏、iOS 自动解锁 | 4 天 |
 | P3 | 记忆锁定和变更记录、拟人化输入、iOS 录屏 | 3 天 |
 
-## 5. 真机实测（2026-11-25，REDMAGIC `91253241019A`，office-ubuntu，devlock 租约下，模型 kimi-k2.7-code）
+## 5. 真机实测（2026-11-25，REDMAGIC `TESTSERIAL01`，office-ubuntu，devlock 租约下，模型 kimi-k2.7-code）
 
 | 局 | 内容 | 结果 |
 |---|---|---|

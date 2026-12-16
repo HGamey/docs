@@ -49,8 +49,8 @@ sc 附加延迟 ≈ lead_ns + 8.5ms（线性）。
 
 ```
 # 双峰/节律分析轮（SF_ATRACE 窗口末 3s atrace）
-pf-node --experiment 0ceedf8… --research <研究> --device-access write --resource device:91253241019A \
-  --detach experiment selfsr/baseline_cmp.sh 91253241019A 'ROUNDS=6' 'WINDOW=30' 'VIDEO=0' 'HOLD_KEEP=1' 'SF_ATRACE=1' 'SETS=srip'
+pf-node --experiment 0ceedf8… --research <研究> --device-access write --resource device:TESTSERIAL01 \
+  --detach experiment selfsr/baseline_cmp.sh TESTSERIAL01 'ROUNDS=6' 'WINDOW=30' 'VIDEO=0' 'HOLD_KEEP=1' 'SF_ATRACE=1' 'SETS=srip'
 # IP_TUNE 覆写 lead_ns/sc_grid/sc_winvote/sfwait 见 04eb673f0f9d / a097ae0dd8b6 / 805c64ad13c6 / 648c09dd8e78 / b6d5969c4f6e
 # 终版性能（推荐配置）：b0c94110b649；功耗：622ff5adb4e7（停充加固版，experiments 16ef83f）
 # 30 分钟长稳：experiments b48b406，PHASES=native|panel=120|cool=41|tap=300|reassert=1|hold=1800;srip:1:2688x1216:1.0:bm:120:stamp=0,panel=120,backend=sc,lead_ns=25000000,unlimit=1,sc_name=auto,sfwait=off|cool=41|tap=300|reassert=1|hold=1800|seen=60

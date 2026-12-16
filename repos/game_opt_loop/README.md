@@ -16,19 +16,19 @@ harness 本身就是产品。目标是从一句话任务到可核对报告的流
 cargo run --release -- optimize --game 原神 --plan
 
 # 真跑：指定设备与真机时长预算（预算不够时砍整层，不降轮数）
-cargo run --release -- optimize --game 原神 --device 91253241019A --budget 2h
+cargo run --release -- optimize --game 原神 --device TESTSERIAL01 --budget 2h
 
 # 换一个出方案的一方：llm（缺省）/ local（本地确定性变异器）/ cmd:<可执行文件>（外部进程）
-cargo run --release -- optimize --game 原神 --device 91253241019A --budget 1h \
+cargo run --release -- optimize --game 原神 --device TESTSERIAL01 --budget 1h \
     --proposer cmd:examples/proposers/fixed_one.py
 
 # 指定形状：只跑 ③、2 代、每代 1 个（长实验拆段时一次跑一层，单段持锁不超过 45 分钟左右）
-cargo run --release -- optimize --game 原神 --device 91253241019A \
+cargo run --release -- optimize --game 原神 --device TESTSERIAL01 \
     --layers sysparam --generations 2 --children 1 --lock-label <名字>
 
 # 多台同型号手机并行：③ 同一代的候选分给几台同时量（每个候选只在自己那台上比对照臂，不跨设备比；
 # 型号或 root 与主设备不同就停；设备锁仍是一把，optimize 持锁期间这几台都归它）
-cargo run --release -- optimize --game 原神 --device 91253241019A --extra-device <同型号第二台> --layers sysparam
+cargo run --release -- optimize --game 原神 --device TESTSERIAL01 --extra-device <同型号第二台> --layers sysparam
 
 # 内置表里没有的游戏：先用 phonefarm onboard 实测出一份游戏档案，再直接按包名跑
 ../phonefarm/phonefarm onboard --package com.example.game --out runs/onboard/example

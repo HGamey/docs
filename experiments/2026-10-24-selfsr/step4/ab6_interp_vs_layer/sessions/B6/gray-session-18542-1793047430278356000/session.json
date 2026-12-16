@@ -87,7 +87,7 @@
   "remote": "/data/local/tmp/phonefarm-gray-18542-1793047430257542000",
   "round_label": null,
   "schema": "phonefarm/gray-capture-session@3",
-  "serial": "91253241019A",
+  "serial": "TESTSERIAL01",
   "stage": "active",
   "staging_created": true,
   "state_owned": true,

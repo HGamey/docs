@@ -42,7 +42,7 @@
     "status": "reported_complete"
   },
   "schema": "phonefarm/gray-control@1",
-  "serial": "91253241019A",
+  "serial": "TESTSERIAL01",
   "session_id": "gray-session-12119-1793046671609511000",
   "session_path": "gray-session-12119-1793046671609511000",
   "stop_reason": "requested",

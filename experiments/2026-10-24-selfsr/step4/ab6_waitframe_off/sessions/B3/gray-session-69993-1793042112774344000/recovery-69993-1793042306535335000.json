@@ -19,7 +19,7 @@
   "report_path": "/Users/yao/hgamey-work/docs/experiments/2026-10-24-selfsr/step4/ab6_waitframe_off/sessions/B3/gray-session-69993-1793042112774344000/recovery-69993-1793042306535335000.json",
   "schema": "phonefarm/gray-control-recovery@1",
   "scope": "gray_layer_control_owned_installation_properties_target_stopped",
-  "serial": "91253241019A",
+  "serial": "TESTSERIAL01",
   "session": "/Users/yao/hgamey-work/docs/experiments/2026-10-24-selfsr/step4/ab6_waitframe_off/sessions/B3/gray-session-69993-1793042112774344000",
   "status": "verified",
   "token": "69993-1793042112754538000"

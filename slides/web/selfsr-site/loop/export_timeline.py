@@ -62,7 +62,7 @@ for m in glob.glob(os.path.expanduser("~/hgamey/phonefarm/_jobs/*/meta.json")):
 json.dump(R, sys.stdout, ensure_ascii=False)
 ''' % (NODE, ROOT)
 
-SANITIZE = [(r"(?:RedMagic|红魔)(?:\s*NX809J)?|NX809J", "root Android 手机"), (r"91253241019A", "<设备>"), (r"HONOR(?: AAP-AN00)?|荣耀机?", "另一台手机"),
+SANITIZE = [(r"(?:RedMagic|红魔)(?:\s*NX809J)?|NX809J", "root Android 手机"), (r"TESTSERIAL01", "<设备>"), (r"HONOR(?: AAP-AN00)?|荣耀机?", "另一台手机"),
             (r"HUAWEI|华为", "另一台手机"), (r"ZTE ", "厂商 "), (r"BH3GEI", "前任研究者")]
 KEY_ROWS = {"实际上屏帧率": "上屏fps", "每帧 GPU 忙碌": "GPU忙碌ms", "锐度 (拉普拉斯方差)": "锐度", "右上角固定图标区锐度": "HUD锐度",
             "游戏渲染 p95 帧时": "渲染p95ms", "整机功耗": "功耗mW", "窗口内电池温度": "电池°C", "SF 丢帧": "SF丢帧"}

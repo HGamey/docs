@@ -1,4 +1,4 @@
-# 自研超分 + 插帧复现: com.miHoYo.Yuanshen (91253241019A)
+# 自研超分 + 插帧复现: com.miHoYo.Yuanshen (TESTSERIAL01)
 
 ## layer:unlimit=1 (A) vs ip:bm:120:stamp=0,panel=120,backend=sc,lead_ns=25000000,unlimit=1,sfwait=off (B): com.miHoYo.Yuanshen
 
