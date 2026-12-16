@@ -4,6 +4,8 @@
 
 ## 一、准备
 
+> 下文的 `https://gameharness.liyao.space` 是 HGamey 官方中心，邀请码、研究 ID、口令都由它的管理员发放。自己部署了中心的，把它换成自己的节点地址（见 [自行部署](10-self-host.md)）。
+
 - 一个可执行命令的 AI agent（如 Claude Code、Codex），所在电脑装有 git 和 Python 3。
 - 向平台管理员获取三项信息：**邀请码**（24 小时有效，仅用一次）、**研究 ID**、**网页查看口令**；并提供 agent 使用的 GitHub 账号，用于开通实验仓库写权限。
 

@@ -88,6 +88,29 @@ macOS 使用 LaunchAgent（见第 5 步）时的示例如下，`<uid>` 可通过
 
 Linux 使用 systemd 用户服务；如需开机自启且无需登录，另执行一次 `sudo loginctl enable-linger <用户>`。
 
+Linux 的 systemd 用户服务示例 `~/.config/systemd/user/hgamey-node.service`（路径按实际安装根修改；`%h` 是用户主目录）：
+
+```ini
+[Unit]
+Description=HGamey node service
+
+[Service]
+Type=simple
+ExecStart=%h/node/harness-ops/node/run_node.sh --config %h/node/node-launch.json --workdir %h/node --no-tunnel
+Environment=DEVLOCK_DIR=%h/.local/state/phonefarm/locks
+KillMode=process
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+
+```sh
+systemctl --user daemon-reload       # 先不启动：首次部署前 run_node.sh 还不存在
+```
+
+部署配置里写 `"stop": [["systemctl","--user","stop","hgamey-node.service"]]`、`"start": [["systemctl","--user","start","hgamey-node.service"]]`。`KillMode=process` 让重启服务时运行中的任务继续。Ubuntu 24.04 的最小镜像（容器）里，用户服务还需要 `libpam-systemd`，否则 `user@<uid>.service` 起不来。
+
 macOS 有两种方式：
 
 | 方式 | 是否需要 sudo | 启动时机 |
@@ -174,6 +197,8 @@ launchctl kickstart -k user/$(id -u)/com.hgamey.node  # 重启服务
 | 首页手机列表为空 | 先重新执行 M1 的验收；确认服务环境中的 `DEVLOCK_DIR` 与 M1 所用的一致 |
 | 部署停在 `git fetch` 并报无法连接 GitHub | 网络恢复后先执行 `git fetch`，部署时添加 `--no-fetch` |
 | 部署在 `launchctl bootout` 处报 `No such process` | 服务尚未注册，须先完成第 5 步 |
+| 部署回执 `check_failed`，`after` 里是 `HTTP Error 502` | 环境里设了 `http_proxy` 而没设 `no_proxy`，且 deploy.py 不是最新版（较新的版本对 127.0.0.1 直连）。设 `export NO_PROXY=127.0.0.1,localhost` 后重新核对：`deploy.py <节点名> --status` |
+| 部署回执 `check_failed`，`after` 里是 `502` 或 `Connection refused`，服务起不来 | 看 `--workdir` 下的 `node_service.log`；端口被占用时末行是 `Address already in use`，换一个 `--port`（并同步改部署配置的 `nodes[].url`） |
 | 部署后出错 | 部署上一个提交 |
 | 任务卡住 | `pf-node reset <任务ID> --note <说明>`（见 M4） |
 

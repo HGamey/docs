@@ -1,5 +1,7 @@
 # HGamey 部署
 
+本文记录 HGamey 官方这一套现有部署。想自己搭一个，看 [自行部署](guide/10-self-host.md)，不要照抄下面的机器和域名。
+
 ![部署拓扑](diagrams/08-deployment.png)
 
 按模块的部署与使用指导书见 [guide/](guide/README.md)。系统结构见 [07 系统架构](diagrams/07-architecture.png)；新建节点的通用步骤见 [HGamey/hgamey 的 README](https://github.com/HGamey/hgamey#部署)。
@@ -59,6 +61,6 @@
 | 现象 | 处理 |
 |---|---|
 | 网页打不开 | 在生产节点上看节点服务是否在跑；服务挂了会自动重启 |
-| 任务卡住 | `pf-node --admin reset <任务ID> --note <说明>` |
+| 任务卡住 | `pf-node reset <任务ID> --note <说明>` |
 | 手机离线 | 重插 USB，用 `adb devices` / `hdc list targets` 确认 |
 | 部署后出错 | 部署上一个提交 |
