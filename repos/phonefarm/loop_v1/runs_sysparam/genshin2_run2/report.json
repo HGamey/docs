@@ -9,7 +9,7 @@
   "note": "画面在动, 负载生效"
  },
  "test_conditions": {
-  "device": "91253241019A",
+  "device": "TESTSERIAL01",
   "fan_state_at_baseline": [
    "fan_enable=1,fan_speed_level=5,fan_speed_pwm="
   ],

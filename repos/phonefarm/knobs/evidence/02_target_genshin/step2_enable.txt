@@ -15,8 +15,8 @@ Failed to write while dumping service package: Broken pipe
   .so:  /data/app/~~qroZCe3ukaRKYySNxYSAdg==/com.miHoYo.Yuanshen-fposmSy3jFCjFKoJMApXZw==/lib/arm64/libVkLayer_refknobs.so
   prop: debug.vulkan.layers = VK_LAYER_refknobs_readonly
 查证据:
-  adb -s 91253241019A shell su -c 'cat /storage/emulated/0/Android/data/com.miHoYo.Yuanshen/files/knobs_layer_out.json'
-  adb -s 91253241019A shell su -c 'logcat -b main -d' | grep refknobs
+  adb -s TESTSERIAL01 shell su -c 'cat /storage/emulated/0/Android/data/com.miHoYo.Yuanshen/files/knobs_layer_out.json'
+  adb -s TESTSERIAL01 shell su -c 'logcat -b main -d' | grep refknobs
 
 ### status
 debug.vulkan.layers = [VK_LAYER_refknobs_readonly]

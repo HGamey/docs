@@ -114,7 +114,7 @@ git apply <本目录>/patches/0002-ndk28-alooper-pollonce.patch
 bash scripts/build_apk.sh
 
 # ④ 装机
-adb -s 91253241019A install -r \
+adb -s TESTSERIAL01 install -r \
   /Users/mac/projects/thirdparty/anki-3d-engine/AndroidProject_Sponza/app/build/outputs/apk/release/app-release.apk
 ```
 

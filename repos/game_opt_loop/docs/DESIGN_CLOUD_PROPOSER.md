@@ -108,7 +108,7 @@ cloud_proposer ◄── gh run download ──────────┘ ─�
 - `tools/proposers/pi_kimi.py`：出方案本体，本机可直接用 `--proposer cmd:tools/proposers/pi_kimi.py`。
   在本机用 Kimi（kimi-for-coding）对一份手写输入跑过：约 13 秒出 2 个候选，都在白名单内，
   避开了历史上已 REJECT 的方向。开了 `PI_MCP_TOOLS` 时可经节点 `/mcp` 查设备
-  （本机验证过 pi 能调到 `phonefarm_devices` 并返回 91253241019A；MCP 服务器在 pi 的 mcp.json 里要设
+  （本机验证过 pi 能调到 `phonefarm_devices` 并返回 TESTSERIAL01；MCP 服务器在 pi 的 mcp.json 里要设
   `"exposure": "direct"`，不能带 `-ne`）。
 - `tools/proposers/cloud_actions.py` + `.github/workflows/proposer.yml`：Actions 那一跳。
   **仓库还没有 secrets，云端整条链路没跑通过**，只能验证到「触发 → 找到 run → 在缺 key 那一步失败 →

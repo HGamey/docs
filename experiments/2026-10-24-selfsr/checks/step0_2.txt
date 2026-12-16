@@ -12,7 +12,7 @@ state = <无>  (未施加)
 
 
 app 内层文件: 
-== 12:04:01 一键关掉: phonefarm gray-layer off com.miHoYo.Yuanshen --serial 91253241019A
+== 12:04:01 一键关掉: phonefarm gray-layer off com.miHoYo.Yuanshen --serial TESTSERIAL01
     "unregistered_installations_verified": false
   },
   "schema": "phonefarm/gray-layer-deactivation@1",
@@ -28,7 +28,7 @@ state = <无>  (未施加)
 == 12:11:23 会话结束 (keep-prop, 层保留):
 层 .so 在 app lib 目录: 0 个; debug.vulkan.layers=[]
 state = <无>  (未施加)
-== 12:11:25 一键关掉: phonefarm gray-layer off com.miHoYo.Yuanshen --serial 91253241019A
+== 12:11:25 一键关掉: phonefarm gray-layer off com.miHoYo.Yuanshen --serial TESTSERIAL01
   "status": "verified"
 == 12:11:29 关掉后:
 层 .so 在 app lib 目录: 0 个; debug.vulkan.layers=[]

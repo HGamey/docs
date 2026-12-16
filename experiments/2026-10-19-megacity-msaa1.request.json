@@ -2,7 +2,7 @@
   "version": 2,
   "kind": "whitebox",
   "candidate_id": "wb_msaa1",
-  "serial": "91253241019A",
+  "serial": "TESTSERIAL01",
   "package": "com.unity.megacity.metro",
   "workload": {
     "carrier": "game_replay",

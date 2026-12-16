@@ -4,8 +4,8 @@
 层宿主: io.github.hgamey.refbench
 落点:   /data/app/~~-yM-SItgHTvICN6qZIoavA==/io.github.hgamey.refbench-XLIAq4hjKLyIRu-IoZ5JRQ==/lib/arm64/libVkLayer_refknobs.so
 已挂层于 io.github.hgamey.refbench (层来自 io.github.hgamey.refbench)。启动它, 然后查:
-  adb -s 91253241019A shell su -c 'cat /storage/emulated/0/Android/data/io.github.hgamey.refbench/files/knobs_layer_out.json'
-  adb -s 91253241019A shell su -c 'logcat -b main -d' | grep -i vulkan   # 加载器自己的判定
+  adb -s TESTSERIAL01 shell su -c 'cat /storage/emulated/0/Android/data/io.github.hgamey.refbench/files/knobs_layer_out.json'
+  adb -s TESTSERIAL01 shell su -c 'logcat -b main -d' | grep -i vulkan   # 加载器自己的判定
 
 ### status
 enable_gpu_debug_layers      = 1

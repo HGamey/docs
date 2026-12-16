@@ -1,10 +1,10 @@
 # 第 0 步「能拿锁」、第 2 步「一键关掉并还原」的核对记录
 
-2026-10-24 12:03–12:11，RedMagic NX809J（91253241019A），原始输出 `checks/step0_2.txt`。
+2026-10-24 12:03–12:11，RedMagic NX809J（TESTSERIAL01），原始输出 `checks/step0_2.txt`。
 
 ## 第 0 步：测试工具能正常拿锁
 
-`tools/devlock run check-lock@91253241019A -- …`：拿到锁，锁内命令执行，退出码 0。
+`tools/devlock run check-lock@TESTSERIAL01 -- …`：拿到锁，锁内命令执行，退出码 0。
 锁内调用 `phonefarm fleet` 时，它正确认出设备被占用（`device domain occupied … devlock.d`），只返回 deferred，没有去碰设备。
 在这之前，第 2–5 步的全部 A/B 实验（每臂一次 devlock 或 gray-layer 会话租约，共 100 多臂）都在锁下跑完，没有残留锁。
 看板 `/dash/live` 在测量臂持锁期间显示「测量中」，停掉了视频编码器（实测，见 harness-ops `node/dash_live.py`）。

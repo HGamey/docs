@@ -1,6 +1,6 @@
 # STEP4 附录：60 Hz 掉落的平台验证数据（2026-10-28，研究 `selfsr-genshin-ab-20261028`）
 
-正文「已查明」一节的平台侧证据与数据明细，全部来自 HGamey 平台上的真机任务（红魔 NX809J `91253241019A`，root，Android 16）。实验代码在 HGamey/experiments `glm/hold120-probe` 分支（hold120.sh / selfsr_ab.py 的 hold 模式 / hold_analyze.py，PR #2）。
+正文「已查明」一节的平台侧证据与数据明细，全部来自 HGamey 平台上的真机任务（红魔 NX809J `TESTSERIAL01`，root，Android 16）。实验代码在 HGamey/experiments `glm/hold120-probe` 分支（hold120.sh / selfsr_ab.py 的 hold 模式 / hold_analyze.py，PR #2）。
 
 ## 1. 四阶段探测（任务 0f93d527296a，bf49ad5，每秒采样）
 
